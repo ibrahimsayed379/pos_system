@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>المنتجات</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.rtl.min.css" rel="stylesheet">
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <script src="https://unpkg.com/html5-qrcode"></script>
+
+    <style>
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: #f5f6fa;
+        }
+
+        .sidebar {
+            min-height: 100vh;
+            background: #2c3e50;
+            color: white;
+            position: fixed;
+            right: 0;
+            width: 250px;
+        }
+
+        .sidebar a {
+            color: white;
+            text-decoration: none;
+            padding: 15px;
+            display: block;
+        }
+
+        .sidebar a:hover {
+            background: rgba(255,255,255,0.1);
+        }
+
+        .main-content {
+            margin-right: 250px;
+            padding: 20px;
+        }
+
+        .product-card {
+            border-radius: 15px;
+            border: none;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            overflow: hidden;
+            transition: transform 0.3s;
+        }
+
+        .product-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .product-img {
+            height: 200px;
+            object-fit: cover;
+            width: 100%;
+        }
+
+        .low-stock {
+            border-right: 5px solid #e74c3c !important;
+        }
+
+        #reader {
+            width: 100%;
+            max-width: 400px;
+            margin: auto;
+            display: none;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            overflow: hidden;
+            background: white;
+            padding: 10px;
+        }
+
+        @media (max-width: 768px) {
+
+            .sidebar {
+                width: 100%;
+                position: relative;
+            }
+
+            .main-content {
+                margin-right: 0;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="sidebar">
+
+        <div class="p-3 text-center border-bottom">
+            <h4>
+                <i class="fas fa-store"></i>
+                متجري
+            </h4>
+        </div>
+
+        <nav>
+            <a href="/">
+                <i class="fas fa-home"></i>
+                الرئيسية
+            </a>
+
+            <a href="/pos">
+                <i class="fas fa-cash-register"></i>
+                نقطة البيع
+            </a>
+
+            <a href="/products">
+                <i class="fas fa-boxes"></i>
+                المنتجات
+            </a>
+
+            <a href="/categories">
+                <i class="fas fa-tags"></i>
+                الفئات
+            </a>
+
+            <a href="/inventory">
+                <i class="fas fa-warehouse"></i>
+                المخزون
+            </a>
+
+            <a href="/logout">
+                <i class="fas fa-sign-out-alt"></i>
+                خروج
+            </a>
+        </nav>
+
+    </div>
+
+    <div class="main-content">
+
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h3>المنتجات</h3>
+        </div>
+
+        <!-- إضافة منتج -->
+
+        <div class="card p-4 mb-4">
+
+            <h5 class="mb-3">
+                إضافة منتج جديد
+            </h5>
+
+            <form method="POST" action="/products/add" enctype="multipart/form-data">
+
+                <div class="row g-3">
+
+                    <div class="col-md-3">
+                        <input
+                            type="text"
+                            name="name"
+                            class="form-control"
+                            placeholder="اسم المنتج *"
+                            required
+                        >
+                    </div>
+
+                    <div class="col-md-2">
+                        <input
+                            type="text"
+                            name="sku"
+                            class="form-control"
+                            placeholder="SKU *"
+                            required
+                        >
+                    </div>
+
+                    <div class="col-md-2">
+                        <input
+                            type="number"
+                            step="0.01"
+                            name="price"
+                            class="form-control"
+                            placeholder="السعر *"
+                            required
+                        >
+                    </div>
+
+                    <div class="col-md-2">
+
+                        <select
+                            name="category_id"
+                            class="form-select"
+                            required
+                        >
+
+                            <option value="">
+                                الفئة *
+                            </option>
+
+                            {% for cat in categories %}
+
+                            <option value="{{ cat.id }}">
+                                {{ cat.name }}
+                            </option>
+
+                            {% endfor %}
+
+                        </select>
+
+                    </div>
+
+                    <div class="col-md-1">
+                        <input
+                            type="number"
+                            name="quantity"
+                            class="form-control"
+                            placeholder="المخزون"
+                            value="0"
+                        >
+                    </div>
+
+                    <div class="col-md-1">
+                        <input
+                            type="number"
+                            name="min_stock"
+                            class="form-control"
+                            placeholder="الحد الأدنى"
+                            value="5"
+                        >
+                    </div>
+
+                    <!-- الباركود -->
+
+                    <div class="col-md-3">
+
+                        <label class="form-label">
+                            الباركود
+                        </label>
+
+                        <input
+                            type="text"
+                            name="barcode"
+                            id="barcode"
+                            class="form-control"
+                            placeholder="الباركود"
+                        >
+
+                        <button
+                            type="button"
+                            class="btn btn-primary btn-sm mt-2 w-100"
+                            onclick="startScanner()"
+                        >
+                            <i class="fas fa-barcode"></i>
+                            تصوير الباركود
+                        </button>
+
+                    </div>
+
+                    <!-- صورة المنتج -->
+
+                    <div class="col-md-3">
+
+                        <label class="form-label">
+                            صورة المنتج
+                        </label>
+
+                        <input
+                            type="file"
+                            name="image"
+                            class="form-control"
+                            accept="image/*"
+                            capture="environment"
+                            id="product-image"
+                        >
+
+                        <button
+                            type="button"
+                            class="btn btn-success btn-sm mt-2 w-100"
+                            onclick="document.getElementById('product-image').click()"
+                        >
+                            <i class="fas fa-camera"></i>
+                            تصوير المنتج
+                        </button>
+
+                    </div>
+
+                    <!-- الوصف -->
+
+                    <div class="col-md-6">
+
+                        <textarea
+                            name="description"
+                            class="form-control"
+                            placeholder="الوصف"
+                            rows="2"
+                        ></textarea>
+
+                    </div>
+
+                    <!-- حالة المنتج -->
+
+                    <div class="col-md-3 pt-4">
+
+                        <div class="form-check">
+
+                            <input
+                                type="checkbox"
+                                name="is_active"
+                                class="form-check-input"
+                                checked
+                            >
+
+                            <label class="form-check-label">
+                                منتج نشط
+                            </label>
+
+                        </div>
+
+                    </div>
+
+                    <!-- الكاميرا -->
+
+                    <div class="col-md-12">
+
+                        <div id="reader"></div>
+
+                    </div>
+
+                    <!-- زر الحفظ -->
+
+                    <div class="col-md-12">
+
+                        <button class="btn btn-success">
+
+                            <i class="fas fa-save"></i>
+
+                            حفظ المنتج
+
+                        </button>
+
+                    </div>
+
+                </div>
+
+            </form>
+
+        </div>
+
+        <!-- عرض المنتجات -->
+
+        <div class="row">
+
+            {% for product in products %}
+
+            <div class="col-md-3 mb-4">
+
+                <div class="card product-card {% if product.quantity <= product.min_stock %}low-stock{% endif %}">
+
+                    {% if product.image_filename %}
+
+                    <img
+                        src="{{ url_for('uploaded_file', filename=product.image_filename) }}"
+                        class="product-img"
+                    >
+
+                    {% else %}
+
+                    <div class="product-img bg-secondary d-flex align-items-center justify-content-center text-white">
+
+                        <i class="fas fa-image fa-3x"></i>
+
+                    </div>
+
+                    {% endif %}
+
+                    <div class="card-body">
+
+                        <h5 class="card-title">
+                            {{ product.name }}
+                        </h5>
+
+                        <p class="text-muted">
+                            {{ product.category.name }}
+                        </p>
+
+                        <div class="d-flex justify-content-between align-items-center">
+
+                            <span class="fw-bold text-primary">
+                                {{ product.price }} ج.م
+                            </span>
+
+                            <span class="badge {% if product.quantity <= product.min_stock %}bg-danger{% else %}bg-success{% endif %}">
+                                مخزون: {{ product.quantity }}
+                            </span>
+
+                        </div>
+
+                        <p class="small text-muted mt-2">
+                            SKU: {{ product.sku }}
+                        </p>
+
+                        {% if product.barcode %}
+
+                        <p class="small text-muted">
+                            Barcode: {{ product.barcode }}
+                        </p>
+
+                        {% endif %}
+
+                        <div class="d-flex gap-2">
+
+                            <a
+                                href="/products/edit/{{ product.id }}"
+                                class="btn btn-sm btn-warning flex-fill"
+                            >
+                                <i class="fas fa-edit"></i>
+                                تعديل
+                            </a>
+
+                            <form
+                                method="POST"
+                                action="/products/delete/{{ product.id }}"
+                                class="flex-fill"
+                                onsubmit="return confirm('حذف المنتج؟')"
+                            >
+
+                                <button class="btn btn-sm btn-danger w-100">
+
+                                    <i class="fas fa-trash"></i>
+
+                                    حذف
+
+                                </button>
+
+                            </form>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            {% endfor %}
+
+        </div>
+
+    </div>
+
+    <script>
+
+        let scanner = null;
+
+        function startScanner() {
+
+            const reader = document.getElementById("reader");
+
+            reader.style.display = "block";
+
+            scanner = new Html5Qrcode("reader");
+
+            scanner.start(
+                {
+                    facingMode: "environment"
+                },
+
+                {
+                    fps: 10,
+                    qrbox: 250
+                },
+
+                function(decodedText) {
+
+                    document.getElementById("barcode").value = decodedText;
+
+                    scanner.stop();
+
+                    reader.style.display = "none";
+
+                    alert("تم قراءة الباركود بنجاح");
+                },
+
+                function(errorMessage) {
+                    // تجاهل أخطاء القراءة
+                }
+
+            ).catch(err => {
+
+                alert("فشل تشغيل الكاميرا");
+
+                console.log(err);
+
+            });
+        }
+
+    </script>
+
+</body>
+</html>

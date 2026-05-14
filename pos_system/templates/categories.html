@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>الفئات</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.rtl.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background: #f5f6fa; }
+        .sidebar { min-height: 100vh; background: #2c3e50; color: white; position: fixed; right: 0; width: 250px; }
+        .sidebar a { color: white; text-decoration: none; padding: 15px; display: block; }
+        .sidebar a:hover { background: rgba(255,255,255,0.1); }
+        .main-content { margin-right: 250px; padding: 20px; }
+        .category-card { 
+            background: white; 
+            border-radius: 15px; 
+            padding: 25px; 
+            text-align: center; 
+            transition: all 0.3s;
+            border: 2px solid transparent;
+            cursor: pointer;
+        }
+        .category-card:hover { 
+            transform: translateY(-5px); 
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            border-color: #3498db;
+        }
+        .category-icon { font-size: 48px; margin-bottom: 15px; }
+        .category-count { 
+            background: #3498db; 
+            color: white; 
+            padding: 5px 15px; 
+            border-radius: 20px;
+            display: inline-block;
+            margin-top: 10px;
+        }
+        a.text-decoration-none { color: inherit; display: block; }
+    </style>
+<base target="_blank">
+</head>
+<body>
+    <div class="sidebar">
+        <div class="p-3 text-center border-bottom"><h4><i class="fas fa-store"></i> متجري</h4></div>
+        <nav>
+            <a href="/"><i class="fas fa-home"></i> الرئيسية</a>
+            <a href="/pos"><i class="fas fa-cash-register"></i> نقطة البيع</a>
+            <a href="/products"><i class="fas fa-boxes"></i> المنتجات</a>
+            <a href="/categories"><i class="fas fa-tags"></i> الفئات</a>
+            <a href="/sales"><i class="fas fa-receipt"></i> المبيعات</a>
+            <a href="/inventory"><i class="fas fa-warehouse"></i> المخزون</a>
+            <a href="/logout"><i class="fas fa-sign-out-alt"></i> خروج</a>
+        </nav>
+    </div>
+
+    <div class="main-content">
+        <h3 class="mb-4"><i class="fas fa-tags text-info"></i> الفئات</h3>
+
+        <!-- زر إضافة فئة -->
+        <div class="card mb-4">
+            <div class="card-body">
+                <form action="/categories/add" method="POST" class="row g-3">
+                    <div class="col-md-4">
+                        <input type="text" name="name" class="form-control" placeholder="اسم الفئة" required>
+                    </div>
+                    <div class="col-md-6">
+                        <input type="text" name="description" class="form-control" placeholder="وصف الفئة (اختياري)">
+                    </div>
+                    <div class="col-md-2">
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="fas fa-plus"></i> إضافة
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- الفئات كروابط -->
+        <div class="row">
+            {% for category in categories %}
+            <div class="col-md-3 col-6 mb-4">
+                <a href="/products?category_id={{ category.id }}" class="text-decoration-none">
+                    <div class="category-card">
+                        <div class="category-icon text-info">
+                            <i class="fas fa-folder-open"></i>
+                        </div>
+                        <h5 class="fw-bold">{{ category.name }}</h5>
+                        <p class="text-muted small">{{ category.description or 'بدون وصف' }}</p>
+                        <div class="category-count">
+                            <i class="fas fa-box"></i> {{ category.products|length }} منتج
+                        </div>
+                        <div class="mt-2">
+                            <span class="badge bg-success">عرض المنتجات →</span>
+                        </div>
+                    </div>
+                </a>
+            </div>
+            {% else %}
+            <div class="col-12 text-center py-5">
+                <i class="fas fa-inbox fa-3x text-muted mb-3"></i>
+                <p class="text-muted">لا توجد فئات</p>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
